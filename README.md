@@ -9,15 +9,19 @@ sensor faults.
 ## Pilot result: one frozen sensor vs. a membrane health index
 
 On public field data from a seawater UF plant (Port Hueneme, CA), I
-re-implemented the physics-informed health index of
+re-implemented the physics-informed health index (same features and weights) of
 [arXiv 2602.00659](https://arxiv.org/abs/2602.00659) and injected single-sensor
 faults into 25 runs:
 
 - **A TMP transmitter frozen at a normal-looking value shifts the health index by
-  0.18 on average** (0–1 scale). A range check would not catch it.
-- **Per-run min-max normalisation lets the fault rewrite the past.** In 21 of 25
-  runs, the index of cycles *before* the fault also changes.
-- **Past-only (causal) normalisation removes the second effect, not the first.**
+  0.21 on average** (0–1 scale). A range check would not catch it, and because
+  recovery is computed from TMP, the membrane looks more fouled than it is.
+- **It can trigger false end-of-life calls.** Frozen at an end-of-cycle reading,
+  the index crosses the paper's failure threshold in 18 of 25 runs; without the
+  fault, none does.
+- **Per-run min-max lets the fault rewrite the past.** If the range covers the
+  whole run, the index of cycles *before* the fault also changes in 21 of 25 runs.
+- **Past-only (causal) normalisation removes the last effect, not the first two.**
   Detecting the failed sensor itself is the open problem.
 
 ![frozen TMP example](experiments/uf_prognostics/figures/frozen_tmp_example.png)

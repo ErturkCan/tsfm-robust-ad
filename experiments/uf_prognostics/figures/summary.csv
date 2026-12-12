@@ -1,7 +1,7 @@
-fault,hi_err_before,hi_err_after,hi_bias_after,causal_hi_err_before,causal_hi_err_after,runs_hi_past_changed,rul_mae_change_pct_median
-clean,0.0,0.0,0.0,0.0,0.0,0,0.0
-tmp_frozen,0.093,0.183,0.024,0.0,0.17,21,2.966
-tmp_frozen_end,0.197,0.216,-0.204,0.0,0.23,24,25.664
-tmp_drift,0.038,0.026,-0.001,0.0,0.035,18,2.001
-tmp_noise,0.012,0.022,0.006,0.0,0.029,2,-2.24
-flow_frozen,0.035,0.095,-0.042,0.0,0.092,14,13.086
+fault,hi_err_before,hi_err_after,hi_bias_after,causal_hi_err_before,causal_hi_err_after,runs_hi_past_changed,runs_failure_after,rul_mae_change_pct_median
+clean,0.0,0.0,0.0,0.0,0.0,0,0,0.0
+tmp_frozen,0.109,0.206,-0.085,0.0,0.21,21,2,-4.72
+tmp_frozen_end,0.234,0.319,-0.313,0.0,0.335,24,18,-34.471
+tmp_drift,0.038,0.026,-0.002,0.0,0.035,18,0,-0.895
+tmp_noise,0.012,0.022,0.005,0.0,0.029,2,0,-1.916
+flow_frozen,0.035,0.096,-0.043,0.0,0.093,14,0,6.184

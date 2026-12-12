@@ -5,9 +5,6 @@ TAGS = ["Time","Time Elapsed","FE/FT-100","FE/FT-101","FE/FT-102","FE/FT-103","F
         "pH/pHT-100","ORP/ORPT-100","PT-100","PT-101","PT-102","PT-103","PT-104","PT-100x",
         "Tu/TuT-100","VFD-100-FB","TE/TT-100"]
 
-def mu(T):  # water viscosity, Pa*s (Vogel eq.)
-    return 2.414e-5 * 10 ** (247.8 / (T + 133.15))
-
 rows = []
 for split in ["training", "test"]:
     for f in sorted(glob.glob(os.path.join(ROOT, split, "*.csv"))):
@@ -34,9 +31,9 @@ for split in ["training", "test"]:
             rows.append({"run": os.path.basename(f)[:-4], "split": split, "cycle": k,
                          "start_row": int(idx[0]), "dur_s": len(idx),
                          "tmp": tmp.mean(), "tmp_start": tmp[:30].mean(), "tmp_end": tmp[-30:].mean(),
+                         "tmp_max": tmp.max(), "tmp_min": tmp.min(),
                          "flux": J.mean(), "temp": T.mean(),
-                         "rm": np.mean(tmp / (mu(T) * np.clip(J, 1e-3, None))),
-                         "rec": (vf - vbw) / vf if vf > 0 else np.nan})
+                         "rec_vol": (vf - vbw) / vf if vf > 0 else np.nan})
 cyc = pd.DataFrame(rows)
 cyc.to_csv(OUT, index=False)
 per = cyc.groupby(["split", "run"]).size()

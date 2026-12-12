@@ -3,8 +3,10 @@
 Re-implementation IN SPIRIT of Khaled, Genga & Kaymak (arXiv 2602.00659), not a
 reproduction: their exact cycle definition, run segmentation and fuzzy
 similarity are not reproduced here. What is kept:
-  - physics-informed health index with their weights
+  - physics-informed health index with their weights and feature definitions
         HI = 0.30(1-Rm*) + 0.25(1-TMP*) + 0.30 J* + 0.15 Rec*
+        Rm = TMP / (J * mu_rel + eps), mu_rel = 1 - 0.02 (T - 20)
+        Rec = TMP_max - TMP_min within a cycle
     (* = min-max per run)
   - similarity-based RUL: match the recent HI trajectory against historical
     runs, take the top-k most similar windows, weight their RUL by similarity.
@@ -35,8 +37,19 @@ MIN_CYCLES, W, K, ONSET = 10, 5, 10, 0.3
 SEEDS = range(5)
 
 
-def mu(T):
-    return 2.414e-5 * 10 ** (247.8 / (T + 133.15))
+EPS = 1e-6
+
+
+def mu_rel(T):
+    """Linear viscosity correction, Eq. 2 of arXiv 2602.00659."""
+    return 1 - 0.02 * (T - 20)
+
+
+def features(r: pd.DataFrame) -> pd.DataFrame:
+    """Cycle features exactly as defined in Sec. 3.1 of the paper (Eqs. 1-3)."""
+    return pd.DataFrame({"tmp": r.tmp.values, "flux": r.flux.values,
+                         "rm": (r.tmp / (r.flux * mu_rel(r.temp) + EPS)).values,
+                         "rec": (r.tmp_max - r.tmp_min).values})
 
 
 def mm(x):
@@ -53,6 +66,7 @@ def mm_causal(x):
 
 def health_index(r: pd.DataFrame, causal: bool = False) -> np.ndarray:
     f = mm_causal if causal else mm
+    r = features(r)
     return (0.30 * (1 - f(r.rm.values)) + 0.25 * (1 - f(r.tmp.values))
             + 0.30 * f(r.flux.values) + 0.15 * f(r.rec.values))
 
@@ -68,32 +82,31 @@ def windows(hi: np.ndarray):
 
 # ----------------------------------------------------------------- faults
 def apply_fault(r: pd.DataFrame, kind: str, rng) -> pd.DataFrame:
+    """Corrupt the raw readings from cycle s on. Derived features (resistance,
+    recovery) are recomputed from the corrupted readings in features()."""
     r = r.copy()
-    clean_tmp, clean_flux = r.tmp.copy(), r.flux.copy()
     n = len(r)
     s = max(W, int(ONSET * n))
+    after = r.index[s:]
     if kind == "clean":
         return r
-    if kind == "tmp_frozen":          # transmitter stuck at the previous cycle's mean (mild case)
-        r.loc[r.index[s:], "tmp"] = r.tmp.iloc[s - 1]
-    elif kind == "tmp_frozen_end":    # stuck at its last instantaneous reading, end of a cycle (harsh case)
-        r.loc[r.index[s:], "tmp"] = r.tmp_end.iloc[s - 1]
-    elif kind == "tmp_drift":         # slow calibration drift, +15% of the run's TMP range by the end
-        span = r.tmp.max() - r.tmp.min()
-        r.loc[r.index[s:], "tmp"] += np.linspace(0, 0.15 * span, n - s)
-    elif kind == "tmp_noise":         # noisy transmitter, sigma = 20% of TMP std
-        r.loc[r.index[s:], "tmp"] += rng.normal(0, 0.2 * r.tmp.std(), n - s)
+    if kind in ("tmp_frozen", "tmp_frozen_end"):
+        # transmitter stuck: every reading in the cycle is the same value, so the
+        # within-cycle TMP range (recovery) collapses to zero
+        v = r.tmp.iloc[s - 1] if kind == "tmp_frozen" else r.tmp_end.iloc[s - 1]
+        r.loc[after, ["tmp", "tmp_max", "tmp_min"]] = v
+    elif kind == "tmp_drift":         # slow calibration offset, +15% of the run's TMP range by the end
+        off = np.linspace(0, 0.15 * (r.tmp.max() - r.tmp.min()), n - s)
+        for c in ("tmp", "tmp_max", "tmp_min"):
+            r.loc[after, c] += off
+    elif kind == "tmp_noise":         # noise on the cycle-mean reading only (effect on max-min not modelled)
+        e = rng.normal(0, 0.2 * r.tmp.std(), n - s)
+        for c in ("tmp", "tmp_max", "tmp_min"):
+            r.loc[after, c] += e
     elif kind == "flow_frozen":       # flowmeter stuck
-        r.loc[r.index[s:], "flux"] = r.flux.iloc[s - 1]
+        r.loc[after, "flux"] = r.flux.iloc[s - 1]
     else:
         raise ValueError(kind)
-    # resistance is computed from the (possibly broken) TMP and flux readings
-    # Only cycles after the onset see broken readings. Rescale so the
-    # recomputed resistance matches the original definition on clean cycles.
-    est = r.tmp / (mu(r.temp) * r.flux.clip(lower=1e-3))
-    est_clean = clean_tmp / (mu(r.temp) * clean_flux.clip(lower=1e-3))
-    ratio = (r.rm / est_clean).median()
-    r.loc[r.index[s:], "rm"] = est.iloc[s:] * ratio
     return r
 
 
@@ -106,7 +119,7 @@ def predict(train_feats, train_rul, q):
 
 
 def main(path, figdir):
-    cyc = pd.read_csv(path).dropna(subset=["tmp", "flux", "rm", "rec"])
+    cyc = pd.read_csv(path).dropna(subset=["tmp", "flux", "temp", "tmp_max", "tmp_min"])
     runs = {k: g.sort_values("cycle").reset_index(drop=True)
             for k, g in cyc.groupby("run") if len(g) >= MIN_CYCLES}
     print(f"runs used: {len(runs)}, cycles: {sum(len(r) for r in runs.values())}")
@@ -136,6 +149,8 @@ def main(path, figdir):
                     "hi_bias_after": (hi_f - hi_c)[after].mean(),
                     "causal_hi_err_before": np.abs(hic_f - hic_c)[before].mean(),
                     "causal_hi_err_after": np.abs(hic_f - hic_c)[after].mean(),
+                    # paper's failure threshold: HI <= 0.01
+                    "failure_after": float((hi_f[after] <= 0.01).any()),
                     "rul_mae_after": np.abs(pred - true)[aft_w].mean(),
                 })
     res = pd.DataFrame(rows).groupby(["run", "fault"]).mean(numeric_only=True).reset_index()
@@ -150,6 +165,7 @@ def main(path, figdir):
         causal_hi_err_before=("causal_hi_err_before", "mean"),
         causal_hi_err_after=("causal_hi_err_after", "mean"),
         runs_hi_past_changed=("hi_err_before", lambda v: int((v > 0.02).sum())),
+        runs_failure_after=("failure_after", lambda v: int((v > 0).sum())),
         rul_mae_change_pct_median=("rul_mae_change_pct", "median"),
     ).reindex(kinds).round(3)
     summ.to_csv(f"{figdir}/summary.csv")
