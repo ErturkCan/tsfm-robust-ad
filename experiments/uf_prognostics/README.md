@@ -38,10 +38,10 @@ Without a fault, none of these 25 runs reaches HI ≤ 0.01 after the 30% point.
 
 **Findings**
 
-1. **A frozen TMP transmitter is the worst single fault.** It moves the HI by 0.21 on average. The frozen value sits inside the normal range, so a range check would not catch it. Because recovery is computed from the TMP signal, a frozen transmitter also sets recovery to zero, and the membrane looks more fouled than it is.
+1. **A frozen TMP transmitter is the worst single fault.** It moves the HI by 0.21 on average. The frozen value sits inside the normal range, so a range check would not catch it. Most of the effect comes through TMP and resistance; recovery (TMP max − min) also drops to zero, but keeping recovery intact only lowers the effect to 0.18.
 2. **It can trigger false end-of-life calls.** When the transmitter freezes at an end-of-cycle reading, the HI crosses the paper's failure threshold (≤ 0.01) in 18 of 25 runs. In the paper, that threshold defines both the RUL target and where a run ends.
 3. **Per-run min-max lets a future fault rewrite the past.** If the min-max range is taken over the whole run, the broken readings after the fault also change the HI of earlier, healthy cycles (21 of 25 runs). An online system cannot see future cycles, so test-time HI would depend on data it should not have.
-4. **Past-only (causal) normalisation removes finding 3, but not findings 1 and 2.** The fault still corrupts every cycle after it starts. Detecting the failed sensor itself is needed.
+4. **Past-only (causal) normalisation removes finding 3, but not findings 1 and 2** (with it, the end-of-cycle freeze still crosses the failure threshold in 19 of 25 runs). The fault still corrupts every cycle after it starts. Detecting the failed sensor itself is needed.
 
 ![frozen TMP example](figures/frozen_tmp_example.png)
 
