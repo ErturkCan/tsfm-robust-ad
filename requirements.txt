@@ -1,0 +1,6 @@
+TSB-AD>=1.5
+numpy
+pandas
+scikit-learn
+pyyaml
+pytest

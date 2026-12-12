@@ -1,0 +1,15 @@
+# Synthetic data, no download, CPU only. Checks the whole pipeline in ~1 min.
+data:
+  synthetic: true
+  n_synthetic: 2
+seeds: [0, 1]
+detectors:
+  - {id: movvar_max, kind: moving_variance, params: {window: 50, agg: max}}
+  - {id: sqdiff_max, kind: squared_diff, params: {agg: max}}
+  - {id: IForest, kind: tsbad, params: {name: IForest, n_estimators: 25, max_features: 0.8}}
+  - {id: PCA, kind: tsbad, params: {name: PCA, n_components: 0.25}}
+perturbations:
+  - {name: noise, levels: [0.1, 0.5]}
+  - {name: dropout, levels: [0.25, 0.5], kwargs: {mode: zero}}
+  - {name: dropout, levels: [0.25], kwargs: {mode: freeze}}
+  - {name: missing, levels: [0.1]}

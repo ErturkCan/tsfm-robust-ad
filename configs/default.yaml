@@ -1,0 +1,32 @@
+# Main experiment. Download TSB-AD-M first (see README).
+data:
+  dir: data/TSB-AD-M
+  file_list: data/File_List/TSB-AD-M-Eva.csv
+  # Sensor / industrial-style sources in the TSB-AD-M eval split
+  datasets: [GHL, SMD, MSL, SMAP, Exathlon, SWaT, CATSv2, Genesis]
+  max_per_dataset: 5          # raise to null for the full run
+seeds: [0, 1, 2]
+
+detectors:
+  # one-liners (the bar foundation models failed to clear in the ICLR 2026 paper)
+  - {id: movvar_max,  kind: moving_variance, params: {window: 50, agg: max}}
+  - {id: sqdiff_max,  kind: squared_diff,    params: {agg: max}}
+  # classical + neural, TSB-AD tuned multivariate hyperparameters
+  - {id: IForest,  kind: tsbad, params: {name: IForest, n_estimators: 25, max_features: 0.8}}
+  - {id: PCA,      kind: tsbad, params: {name: PCA, n_components: 0.25}}
+  - {id: CNN,      kind: tsbad, params: {name: CNN, window_size: 50, num_channel: [32, 32, 40]}}
+  # foundation models, zero-shot, channel-wise (week 4; need extra installs, see README)
+  # - {id: MOMENT_ZS_max, kind: channelwise_tsbad, params: {name: MOMENT_ZS, win_size: 64, agg: max}}
+  # - {id: Chronos_max,   kind: channelwise_tsbad, params: {name: Chronos, win_size: 100, agg: max}}
+  # - {id: TimesFM_max,   kind: channelwise_tsbad, params: {name: TimesFM, win_size: 96, agg: max}}
+  # ablation: TSB-AD's own merge (raw mean of channel errors)
+  # - {id: Chronos_rawmean, kind: channelwise_tsbad, params: {name: Chronos, win_size: 100, agg: raw_mean}}
+
+perturbations:
+  # sigma relative to each channel's train std; same values as arXiv 2605.28103
+  - {name: noise,   levels: [0.05, 0.1, 0.2, 0.5]}
+  # zero = 2605.28103 protocol; freeze = stuck sensor (our addition)
+  - {name: dropout, levels: [0.1, 0.25, 0.5], kwargs: {mode: zero}}
+  - {name: dropout, levels: [0.1, 0.25, 0.5], kwargs: {mode: freeze}}
+  - {name: missing, levels: [0.05, 0.1, 0.2], kwargs: {block_len: 50, impute: ffill}}
+  - {name: shift,   levels: [2, 5, 10]}
