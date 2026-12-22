@@ -1,7 +1,7 @@
 fault,hi_err_before,hi_err_after,hi_bias_after,causal_hi_err_before,causal_hi_err_after,runs_hi_past_changed,runs_failure_after,rul_mae_change_pct_median
-clean,0.0,0.0,0.0,0.0,0.0,0,0,0.0
-tmp_frozen,0.109,0.206,-0.085,0.0,0.21,21,2,-4.72
-tmp_frozen_end,0.234,0.319,-0.313,0.0,0.335,24,18,-34.471
-tmp_drift,0.038,0.026,-0.002,0.0,0.035,18,0,-0.895
-tmp_noise,0.012,0.022,0.005,0.0,0.029,2,0,-1.916
-flow_frozen,0.035,0.096,-0.043,0.0,0.093,14,0,6.184
+clean,0.0,0.0,0.0,0.0,0.0,0,1,0.0
+tmp_frozen,0.083,0.159,-0.093,0.0,0.157,83,5,-24.159
+tmp_frozen_end,0.229,0.306,-0.287,0.0,0.307,95,54,-62.687
+tmp_drift,0.039,0.026,-0.0,0.0,0.037,75,1,-1.539
+tmp_noise,0.009,0.017,0.003,0.0,0.023,2,1,0.26
+flow_frozen,0.027,0.071,-0.009,0.0,0.07,43,1,-1.853

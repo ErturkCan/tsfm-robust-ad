@@ -203,7 +203,7 @@ def main(path, figdir):
         a.legend(fontsize=8, loc="upper right")
     fig.suptitle(f"UF field data (Port Hueneme), run {k}: TMP transmitter freezes at cycle {s}. "
                  "Health index weights from arXiv 2602.00659. Run chosen as the one closest to "
-                 "the average effect over 25 runs.", fontsize=10)
+                 f"the average effect over {len(runs)} runs.", fontsize=10)
     plt.tight_layout()
     plt.savefig(f"{figdir}/frozen_tmp_example.png", dpi=150)
     print(f"\nfigure run: {k} ({len(r)} cycles), fault onset at cycle {s}")
