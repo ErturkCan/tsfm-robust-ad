@@ -7,7 +7,8 @@ operational run (Sec. 3.1). What happens to that HI when one field sensor fails?
 
 **Data.** UF pre-treatment of seawater RO feedwater, Port Hueneme CA (Zhou, Khan,
 Gu, Christofides, Cohen), CC0, [doi:10.5068/D1310B](https://doi.org/10.5068/D1310B),
-mirror on [Zenodo 4630769](https://zenodo.org/records/4630769). 1 Hz sensor logs.
+mirror on [Zenodo 4630769](https://zenodo.org/records/4630769). The logging interval
+differs per file (mostly 1 s or 10 s). The 25 runs in the table below are all logged at 1 s.
 
 **Health index.** Features and weights follow Eqs. 1–4 of the paper:
 
@@ -50,13 +51,30 @@ Without a fault, none of these 25 runs reaches HI ≤ 0.01 after the 30% point.
 - **Not a reproduction of the paper.**
   - Cycles here are filtration periods between backwash sequences (median ~14 min). The paper reports a mean cycle of 121 s and 12,501 cycles in 373 runs, so its segmentation is different.
   - The paper splits runs at HI jumps > 0.5 or 24 h gaps and ends them at HI ≤ 0.01. Here a run is one data file.
-  - Only 25 of 180 files give ≥10 such cycles, mostly from March and June 2013.
+  - **Correction (23 Dec 2026):** `extract_cycles.py` counts every row as one second, so it drops most cycles in files logged at 10 s or slower. An earlier version of this page said only 25 of 180 files have ≥10 usable cycles; that was a side effect of this, not a property of the data. The 25 runs in the table are not affected.
 - **The sensor mapping is our inference** from signal behaviour: TMP = PT-103 − PT-102 (rises within each filtration cycle and resets after backwash), flux = FE/FT-100 (UF inflow; the paper uses "the filtrate flowmeter") and backwash = FE/FT-104 > 15 gpm, as in the paper. To confirm with the authors or the data owners.
 - **Recovery uses raw 1 Hz max − min**, as written in the paper, so single-sample spikes can affect it.
 - **Noise is added to cycle-level values**, so its effect on recovery (max − min) is not modelled.
 - **The RUL numbers in `summary.csv` are not meaningful.** Our similarity-based RUL uses "cycles until end of file" as the target, which is not a maintenance event, and it performs poorly even on clean data. The pilot therefore reports HI distortion, which does not depend on the RUL target.
 - **"Per-run min-max" is quoted from the paper** ("Min–max normalization is applied per operational run", Sec. 3.1). The paper does not say whether the range for a test run comes from the whole run or from past cycles only. Finding 3 assumes the whole run; findings 1, 2 and 4 hold either way.
-- **The data contains real-looking frozen readings.** In some files FE/FT-100 stays at exactly 18.559 gpm for hours. They were not filtered out and are worth a closer look.
+- **The faults in the table are injected.** For a flat reading that is already in the data, see the next section.
+
+## A 40-hour flat reading that is already in the data
+
+![Total flow stays at one value while the element flowmeters move](figures/real_frozen_flow.png)
+
+In the file from 30 March 2015, FE/FT-100 reads exactly 18.559 gpm for 40 hours
+(14,401 identical readings). In the file from 1 April it holds the same value for
+another 9 hours. In the other 144 files that could be read, the longest repeated
+flow reading above 5 gpm lasts less than a minute. The dataset's readme does not
+mention it.
+
+**We don't know the cause.** During the flat periods, the sum of the element
+flowmeters (FE/FT-101 to 103) is within 0.05 gpm of 18.559 for about 60% of the
+readings. In the two files before that, it is 0% (rounded). A stuck meter or logging
+channel would fit, but so would a setpoint logged in place of the measurement, or
+a plant that was controlled on the stuck value. If you worked on this system and
+remember, please open an issue.
 
 ## Reproduce
 
@@ -64,4 +82,5 @@ Without a fault, none of these 25 runs reaches HI ≤ 0.01 after the 30% point.
 # data: https://zenodo.org/records/4630769 (356 MB RAR), extract to DATA/
 python extract_cycles.py "DATA/data in UF-RO system" cycles.csv
 python sensor_faults.py cycles.csv figures
+python real_frozen_flow.py "DATA/data in UF-RO system" figures
 ```
